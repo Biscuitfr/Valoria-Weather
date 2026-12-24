@@ -1,0 +1,8 @@
+target/
+*.asi
+*.dll
+*.pdb
+*.zip
+*.log
+*.ini
+*.season
