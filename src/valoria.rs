@@ -1,4 +1,4 @@
-//! Valoria Noël 0.4 • 24 December 2026 • GPL-3.0-or-later.
+//! Valoria Noël 0.4.4 • 25 December 2026 • GPL-3.0-or-later.
 //! Local profiles for Dynamic Weather & Seasons 0.9.1.
 //! Only the snow controls are changed by an in-game profile.
 use crate::settings::{self as s, step, value};
@@ -89,6 +89,10 @@ mod tests {
             "check_updates = off",
             "snow_strength = 125%",
             "footprints = on",
+            "snow_grip = off",
+            "npc_grip = off",
+            "foot_slip = off",
+            "icy_water = off",
             "snow_on_cars = on",
             "tire_tracks = low",
             "your_tracks_snowing = 2 minutes",
@@ -97,6 +101,10 @@ mod tests {
         ] {
             assert!(ini.lines().any(|l| l == row), "{row} missing in {ini}");
         }
+        select(s::GROUND_DENSITY, 6);
+        select(s::FALL_CHANCE, 3);
+        select(s::SNOW_GRIP, 4);
+        select(s::ICY_WATER, 1);
         select(s::CHRISTMAS, 1);
         apply(0);
         assert!(value(s::SNOW) == 0 && value(s::SNOW_GROUND) == 0 && !s::snow().christmas);
@@ -104,6 +112,9 @@ mod tests {
         for n in [1, 3, 2] {
             apply(n);
             assert_eq!(value(s::SNOW_TYPE), n);
+            assert_eq!((value(s::GROUND_DENSITY),value(s::FALL_CHANCE)),(6,3));
+            assert!(s::tests::ini().lines().any(|l| l == "snow_grip = 60%"));
+            assert!(s::tests::ini().lines().any(|l| l == "icy_water = on"));
             assert_eq!(value(s::SNOW), 2);
             assert_eq!(value(s::SNOW_GROUND), 1);
             assert_eq!(value(s::FOOTPRINTS), 1);

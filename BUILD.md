@@ -1,4 +1,4 @@
-# Building Valoria Noël 0.4 on Windows x64
+# Building Valoria Noël 0.4.4 on Windows x64
 
 Use Rust for x86_64-pc-windows-msvc (release built with rustc 1.100.0), Visual Studio C++ Build Tools, a Windows SDK and CMake for the MinHook dependency. Keep Cargo.lock. Cargo may need Internet access to fetch the locked dependencies on the first build.
 
@@ -23,8 +23,8 @@ Copy-Item -LiteralPath (Join-Path $release 'DynamicWeatherSeasons.dll') -Destina
 
 With a populated Cargo cache, both cargo commands can run with `--offline`. The DLL name comes from the original Cargo library. The ASI is a renamed copy. Only install one copy of the plugin.
 
-## Release verification
 
-The 0.4 public sources passed 350 library tests with 19 ignored. The development build logged successful ground cover, flake and distant grass shader activation, player detection and wheel detection on the configuration in the guide. The public binary was rebuilt with local paths remapped. Its in-game appearance has not been verified independently.
 
-For a visual check, try a road beside grass and trees. Walk across it, drive back, turn the camera, then move away and return. Check tracks and tree coverage at both distances. Try presets 0 through 3 in free roam and confirm that the selected setting survives a restart.
+## LARP release
+
+Copy the renamed ASI to bin/plugins. The previous decorations script is retired. Keep all other content outside the game. The 0.4.4 library suite passed 367 tests with 19 ignored. The suite uses simulated game calls. The release includes the same ASI tested in story mode on LARP.

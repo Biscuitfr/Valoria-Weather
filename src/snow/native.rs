@@ -49,6 +49,13 @@ static BASE: AtomicUsize = AtomicUsize::new(0);
 static OURS: AtomicBool = AtomicBool::new(false);
 /// What [`set`] was last told.
 static FLAGS: AtomicI32 = AtomicI32::new(0);
+static COVER_BUILT: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn winter_ready() -> bool {
+    OURS.load(Ordering::Acquire)
+        && FLAGS.load(Ordering::Acquire) & GROUND != 0
+        && COVER_BUILT.load(Ordering::Acquire)
+}
 
 static ORIG_CREATE: AtomicUsize = AtomicUsize::new(0);
 static ORIG_GFX: AtomicUsize = AtomicUsize::new(0);
@@ -729,21 +736,46 @@ fn fuller(own: &Look, tiles: [f32; 2], [ours, hides]: [f32; 2]) -> Look {
     to
 }
 
+/// Independent terrain-only opacity and coverage. Keep the two track channels, the
+/// car sentinel and the entire roof/vegetation half of Look unchanged.
+const DENSITY: [f32; 8] = [0.25, 0.50, 0.75, 1.0, 1.25, 1.50, 1.75, 2.0];
+
+fn ground_layer(mut look: Look, density: f32) -> Look {
+    if density == 1.0 {
+        return look;
+    }
+    // A thin layer lets the underlying colour show through. Above 100%, keep
+    // fully white terrain bounded, but fill in more of the patchy surface.
+    look[0] *= density.min(1.0);
+    look[6] *= 0.5 + 0.5 * density;
+    look[10] *= density;
+    look[12] /= density;
+    look
+}
+
+fn recognized_layer(mut current: Look, original: &Look, variants: &[[Look; 2]]) -> bool {
+    current[CARS_AT] = original[CARS_AT];
+    if current == *original { return true; }
+    variants.as_flattened().iter().any(|base| {
+        // Only a matching material can have been written by this plugin.
+        base[13..] == current[13..] && DENSITY.iter().any(|&d| ground_layer(*base, d) == current)
+    })
+}
 /// Puts the look in the game's buffer: `on` ours, with this much snow on `cars` (0 to 1), else the
 /// game's own again. Only where the buffer holds the one or the other.
 fn full_cover(base: usize, r: usize, on: bool, cars: f32, strength: usize) {
     let Some(own) = rd::<Look>(base + RVA_LOOK).filter(|l| l.iter().all(|f| f.is_finite() && f.abs() < 1.0e6)) else { return };
     let ours = STRENGTHS.map(|s| [NO_TILES, tracks::NEAR_LOOK].map(|t| fuller(&own, t, s)));
-    let mut to = if on { ours[strength.min(ours.len() - 1)][usize::from(NEAR_TILE.load(Ordering::Acquire))] } else { own };
+    let mut to = if on {
+        let base_look = ours[strength.min(ours.len() - 1)][usize::from(NEAR_TILE.load(Ordering::Acquire))];
+        let index = usize::from(crate::settings::value(crate::settings::GROUND_DENSITY));
+        ground_layer(base_look, DENSITY.get(index).copied().unwrap_or(1.0))
+    } else { own };
     if on && cars > 0.0 {
         to[CARS_AT] = ON_CARS[1] + (ON_CARS[0] - ON_CARS[1]) * cars;
     }
     // Whatever is said there of the vehicles.
-    let known = |n: &Look| {
-        let mut n = *n;
-        n[CARS_AT] = own[CARS_AT];
-        n == own || ours.as_flattened().contains(&n)
-    };
+    let known = |n: &Look| recognized_layer(*n, &own, &ours);
     let Some(obj) = rd::<usize>(r + LOOK_BUF).filter(|&o| o != 0) else { return };
     if (rd::<u32>(obj + 0x08), rd::<u32>(obj + 0x0C).map(|s| s & 0xFFF)) != (Some(2), Some(0x34)) {
         return;
@@ -818,6 +850,7 @@ struct Worker {
 
 impl Worker {
     fn restore(&mut self, base: usize) {
+        COVER_BUILT.store(false, Ordering::Release);
         self.no_more(base, ticks());
         self.rotor.let_go(base);
         tracks::Ground::look(false);
@@ -1014,6 +1047,33 @@ mod look_tests {
     /// The game's own numbers, read from it once.
     const OWN: [f32; 13] = [1.0, 1.0 / 30.0, -4.3264, 160.0, 12.0, 0.0, 0.2, 1.0, 1.0, 1.246, 1.168, 0.521, 0.7];
 
+    #[test]
+    fn ground_density_changes_partial_cover_and_preserves_every_other_material() {
+        use crate::settings::{CHOICES, GROUND_DENSITY};
+        assert_eq!(CHOICES[GROUND_DENSITY].choices.len(), DENSITY.len());
+        let own: Look = std::array::from_fn(|i| OWN[i % 13]);
+        let variants = STRENGTHS.map(|s| [NO_TILES, tracks::NEAR_LOOK].map(|t| fuller(&own,t,s)));
+        for &base in variants.as_flattened() {
+            assert_eq!(ground_layer(base, DENSITY[CHOICES[GROUND_DENSITY].default as usize]), base);
+            let mut last = 0.0;
+            for d in DENSITY {
+                let mut to = ground_layer(base,d);
+                assert_eq!(&to[13..], &base[13..]);
+                assert_eq!(&to[1..3],&base[1..3]);
+                let amount = shown(&to,0.6,0.5,1.0);
+                assert!(amount >= last && amount<=1.0);
+                last = amount;
+                to[CARS_AT] = -0.5;
+                assert!(recognized_layer(to,&own,&variants));
+                to[11]+=0.125;
+                assert!(!recognized_layer(to,&own,&variants));
+            }
+        }
+        let base = variants[WHOLE][0];
+        let thickness = |d| shown(&ground_layer(base,d),0.45,0.5,1.0);
+        assert!(thickness(0.5)<thickness(1.0) && thickness(1.0)<thickness(1.75));
+        assert!(recognized_layer(own,&own,&variants));
+    }
     #[test]
     fn the_full_cover_looks_as_before_and_less_is_thinner() {
         let own: Look = std::array::from_fn(|i| if i == 13 + 6 { 0.3 } else { OWN[i % 13] });
@@ -1263,6 +1323,7 @@ fn run(w: &mut Worker, base: usize) {
             tracing::info!("snow: shaders in use (pipelines with them): {}", in_use(&SWAPPED));
         }
         let ground = w.ground_was == Some(true) && w.built_was == Some(true);
+        COVER_BUILT.store(ground, Ordering::Release);
         let now = time() + clock.passed(now, tracks::frames(), ground);
         TIME.store(now, Ordering::Release);
         if ground {

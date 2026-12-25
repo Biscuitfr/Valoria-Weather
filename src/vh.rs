@@ -44,6 +44,7 @@ pub(crate) struct Api {
     game_base: unsafe extern "C" fn() -> *mut c_void,
     /// nativeInit, nativePush64, nativeCall and nativeExists, if all are there.
     native: Option<Native>,
+    world: Option<unsafe extern "C" fn(i32, *mut [u64; 2], i32) -> i32>,
 }
 
 type Native = (unsafe extern "C" fn(u64), unsafe extern "C" fn(u64), unsafe extern "C" fn() -> *const u64, unsafe extern "C" fn(u64) -> i32);
@@ -90,6 +91,7 @@ pub(crate) fn api() -> Option<&'static Api> {
                 game_version: get!("getGameVersion"),
                 hook_version: get!("getHookVersion"),
                 game_base: get!("getGameBase"),
+                world: (|| Some(get!("worldGetAll")))(),
                 native: (|| Some((get!("nativeInit"), get!("nativePush64"), get!("nativeCall"), get!("nativeExists"))))(),
             })
         }
@@ -169,6 +171,24 @@ impl Api {
             !ret.is_null() && (*ret != 0 || *ret.add(1) != 0)
         }
     }
+    /// Called only on the ViceHook script thread. VH_WORLD_VEHICLES = 1.
+    pub fn vehicles(&self, out: &mut [[u64;2]]) -> usize {
+        let Some(list) = self.world else { return 0 };
+        // SAFETY: the SDK takes a capacity in two-cell entities, returning the total count.
+        let n = unsafe { list(1, out.as_mut_ptr(), out.len() as i32) };
+        (n.max(0) as usize).min(out.len())
+    }
+    /// Use only with SDK signatures returning a two-cell Entity or Vector3.
+    pub unsafe fn two_cells(&self, id: u64, cells: &[u64]) -> [u64; 2] {
+        let Some((init, push, call, _)) = self.native else { return [0; 2] };
+        // SAFETY: the caller checked the return type. Copy both cells before the next call.
+        unsafe {
+            init(id);
+            cells.iter().for_each(|&c| push(c));
+            let ret = call();
+            if ret.is_null() { [0; 2] } else { [*ret, *ret.add(1)] }
+        }
+    }
     pub fn has_native(&self, id: u64) -> bool {
         self.native.is_some_and(|n| unsafe { (n.3)(id) } != 0)
     }
@@ -234,6 +254,7 @@ pub(crate) mod fake {
             hook_version: v,
             game_base: p,
             native: None,
+            world: None,
         }
     }
 }

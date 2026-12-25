@@ -17,6 +17,7 @@ mod sky;
 mod snow;
 mod update;
 mod valoria;
+mod winter;
 mod vh;
 mod weather;
 
@@ -98,7 +99,7 @@ fn start(api: &vh::Api) {
     tracing::info!("{state}");
     api.log(&format!("{NAME} {}: {state}", env!("CARGO_PKG_VERSION")));
     api.notify(&format!(
-        "Valoria Noel 0.4{}   {}",
+        "Valoria Noel 0.4.4{}   {}",
         if problem.is_some() { format!(": {}", lang::tr("NOT running")) } else { String::new() },
         lang::fill("Menu: {} or {}", &[&inputs::key().0, &inputs::pad().0]),
     ));
@@ -115,6 +116,7 @@ unsafe extern "C" fn script() {
         if TURN.load(Acquire) == turn {
             menu::frame(api);
             snow::native::shed::frame(api);
+            winter::frame(api);
             snow::native::flakes::frame();
             update::frame(api);
         }

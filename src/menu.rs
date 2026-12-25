@@ -201,8 +201,15 @@ const SNOW_PAGES: [(Page, &[Row], &str, &str); 5] = [
     (Page::SnowCars, &[
         Row::Choice(s::SNOW_CARS),
         Row::Choice(s::POWDER),
-    ], "Cars", "Snow that lies on cars, and snow that blows off them."),
+        Row::Choice(s::SNOW_GRIP),
+        Row::Choice(s::NPC_GRIP),
+        Row::Choice(s::FOOT_SLIP),
+        Row::Choice(s::SLIP_CHANCE),
+        Row::Choice(s::FALL_CHANCE),
+        Row::Choice(s::ICY_WATER),
+    ], "Cars and water", "Snow on cars, tire grip and waves."),
     (Page::SnowFall, &[
+        Row::Choice(s::GROUND_DENSITY),
         Row::Choice(s::SNOW_AMOUNT),
         Row::Choice(s::SNOW_RAIN),
         Row::Open(Page::SnowRain),

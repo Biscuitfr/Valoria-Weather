@@ -1,50 +1,40 @@
-# Valoria Weather · Noël 0.4
+# Valoria Weather · Noël 0.4.4
 
-**[Download the Windows x64 beta](https://github.com/Biscuitfr/Valoria-Weather/releases/download/v0.4.0-beta.1/Valoria-Noel-Natif-0.4-Windows-x64.zip)** · [Guide en français](LISEZ-MOI.md) · [Release notes](https://github.com/Biscuitfr/Valoria-Weather/releases/tag/v0.4.0-beta.1) · [Report a bug](https://github.com/Biscuitfr/Valoria-Weather/issues/new)
+**[Download the Windows x64 ZIP for LARP](https://github.com/Biscuitfr/Valoria-Weather/releases/download/v0.4.4/Valoria-Noel-0.4.4-LARP-Windows-x64.zip)** · [Guide en français](LISEZ-MOI.md) · [Release notes](https://github.com/Biscuitfr/Valoria-Weather/releases/tag/v0.4.4)
 
-Snow for GTA VI story mode on Windows x64. Walk across a snowy street, double back in a car and watch fresh snow fill in the tracks. Snow falls in the game world and settles on terrain, grass, trees, roofs and vehicles. No Menyoo or ReShade dependency.
+Snow falls in the world of GTA VI, settles on streets, grass, trees and vehicles, and fills in footprints and tire tracks. Adjust ground coverage separately from snowfall, give your car and traffic different levels of grip, or choose how often your character slips and falls.
 
-[BSC](https://gta6-mods.fr/en/profile/bsc/) adapted [Dynamic Weather & Seasons 0.9.1](https://github.com/kGierek/dynamic-weather-seasons/tree/de89393d33cc0749a40e6a33c4bc740c3f1cddd1) by lagman (kGierek). This edition adds Christmas presets and keyboard shortcuts. The upstream project supplies the weather and snow effects.
+[BSC](https://gta6-mods.fr/en/profile/bsc/) adapted [Dynamic Weather & Seasons 0.9.1](https://github.com/kGierek/dynamic-weather-seasons/tree/de89393d33cc0749a40e6a33c4bc740c3f1cddd1) by lagman (kGierek). This is an unofficial story mode mod. It runs without Menyoo or ReShade.
 
-| Game | Launcher | Plugin loader | Mode |
-| --- | --- | --- | --- |
-| GTA VI 1.0.2.1 | VODKA | [ViceHook 0.14.2](https://github.com/0x000NULL/vicehook) | Story mode, free roam |
+## Install on LARP
 
-## Installation
+Tested with **GTA VI 1.0.2.1, LarpMoreBetter 0.8.1 and the VISE ViceHook bridge** on Windows x64. Other launchers and game builds are unverified for this version. The [older VODKA beta](https://github.com/Biscuitfr/Valoria-Weather/releases/tag/v0.4.0-beta.1) is still available.
 
-These are the versions used during development. Other builds are unverified.
+1. Close the game. Download [Valoria-Noel-0.4.4-LARP-Windows-x64.zip](https://github.com/Biscuitfr/Valoria-Weather/releases/download/v0.4.4/Valoria-Noel-0.4.4-LARP-Windows-x64.zip) and extract it outside the game folder. GitHub’s automatic source archives require compilation.
+2. Check that the active LARP installation has a working VISE setup with `bin/ViceHook.dll`. The loader is installed separately. Set `weather_fix = false` in `lmb.toml` and disable conflicting weather mods, including other copies of Dynamic Weather & Seasons.
+3. If upgrading, back up your ASI and `bin/ValoriaNoelNatif.ini` outside LARP. Move any old `bin/scripts/ValoriaFetes.luau` out of the scripts folder. The F7 decorations have been retired.
+4. Copy only **`bin/plugins/ValoriaNoelNatif.asi`** into LARP’s **`bin/plugins`** folder. Keep the existing INI to preserve your settings.
+5. Start story mode in free roam. Allow about 30 seconds outside for the first snow cover to appear. Press **F12** or **RB/R1 + D-pad left** to open the menu.
 
-1. Download [Valoria-Noel-Natif-0.4-Windows-x64.zip](https://github.com/Biscuitfr/Valoria-Weather/releases/download/v0.4.0-beta.1/Valoria-Noel-Natif-0.4-Windows-x64.zip). GitHub's automatic source archives require compilation.
-2. Close the game. Back up your mod settings. Enable native mods and make sure the active VODKA `mods` folder contains `ViceHook.dll`. Install ViceHook separately if needed.
-3. In VODKA under **Fixes**, switch **Dynamic Weather Fix** off. **Rain Fix** can stay on. Disable other weather controllers, including Dynamic Weather & Seasons, DWSSnow and VarIableWeather. Disable older Valoria snow filters.
-4. Copy only `mods/ValoriaNoelNatif.asi` from the ZIP into that same `mods` folder, next to `ViceHook.dll`. Keep the rest of the archive outside the game.
-5. Start story mode and wait about 30 seconds outside in free roam. The first shader build may pause the game briefly. A new configuration starts on preset **2**. Missions keep their own weather by default.
-
-The menu starts in French. To switch to English, close the game after the first launch, set `menu_language = en` in `mods/ValoriaNoelNatif.ini` and restart. The preset messages remain in French.
+The menu starts in French. To switch to English, close the game after the first launch, set `menu_language = en` in `bin/ValoriaNoelNatif.ini` and restart. Preset notifications remain in French.
 
 ## Controls
 
-Press **F12** or **RB/R1 + D-pad left** to toggle the menu. On the **Valoria Noël** page use the number row above the letters. Use the arrow keys to navigate, Enter to confirm and Backspace to go back.
+On the **Valoria Noël** page use the number row above the letters. **1** selects light powder, **2** Christmas snow and **3** a blizzard. **0** turns off snow and suspends the sliding effects. Navigate with the arrows, Enter and Backspace.
 
-| Key | Preset | Snowfall | Cover strength |
-| --- | --- | --- | --- |
-| 0 | Off | None | Off |
-| 1 | Poudreuse | Light | 100% |
-| 2 | Noël | Heavy | 125% |
-| 3 | Blizzard | Intense | 150% |
-
-The percentages control rendering strength. Footprints and tire tracks are surface effects. Collision depth and vehicle handling stay unchanged. Vegetation coverage and tracks are experimental. Flicker may still occur.
+| F12 setting | What it changes |
+| --- | --- |
+| Falling snow → Ground density | Visual coverage from 25% to 200%. 100% preserves the previous look. Terrain and collision height stay unchanged. |
+| Falling snow → Snowfall amount | How many flakes fall. Reduce this or snowfall distance to improve performance. |
+| Cars and water → Snow grip / Traffic grip | Independent settings for the player and up to 12 nearby NPC cars. Lower grip means more sliding. |
+| Cars and water → Slip on foot / Slip chance | Slip intensity and the chance per five seconds of eligible movement. Slipping starts off on fresh installations. |
+| Cars and water → Fall chance | Off or 10–100% per slip. The default is 25%. The game can decline a fall. |
+| Cars and water → Icy water | Reduces ocean waves. Water remains liquid. |
 
 ## Troubleshooting and removal
 
-- **No menu** — Check that `mods/ViceHook.log` lists the ASI. Restart fully after changing plugins.
-- **No snow** — Check Dynamic Weather Fix again and select 2. Look for `ground cover built` in `mods/ValoriaNoelNatif.log`.
-- **No footprints** — Enable footprints and keep tire tracks at low or higher. Test on a snowy road in free roam.
-- **Low frame rate** — Reduce flake count and snowfall distance.
-- **Reporting a bug** — Include the game build, ViceHook version, preset, location and a short clip if possible. Save the relevant log lines before restarting and remove any private paths.
+Snow coverage is visual and follows map-wide conditions. Some sheltered surfaces may remain snowy. Tracks and vegetation coverage vary by location. If F12 or the snow does not appear, check `bin/vise.log` and `bin/ValoriaNoelNatif.log`, then confirm the weather fix is off. [Report an issue](https://github.com/Biscuitfr/Valoria-Weather/issues/new) with your game and loader versions, location, preset and relevant log lines. Remove private paths before sharing.
 
-To uninstall, close the game and remove `ValoriaNoelNatif.asi`. Optionally remove its matching `.ini`, `.log` and `.season` files. Restore your previous weather settings.
-
-## Source and credits
+To uninstall, close the game and move the ASI out of the plugins folder. Restore your previous weather settings. To roll back, restore your backed-up files.
 
 [Build from source](BUILD.md) · [Credits and changes](CHANGES.md) · [GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD-PARTY.txt)

@@ -130,7 +130,18 @@ pub(crate) const RAIN_SEEN: usize = 58;
 /// How fast rain falls.
 pub(crate) const RAIN_QUICK: usize = 59;
 
-pub(crate) const CHOICES: [Choice; 60] = [
+pub(crate) const SNOW_GRIP: usize = 60;
+pub(crate) const ICY_WATER: usize = 61;
+
+pub(crate) const NPC_GRIP: usize = 62;
+pub(crate) const FOOT_SLIP: usize = 63;
+pub(crate) const SLIP_CHANCE: usize = 64;
+const TIRES: &[&str] = &["off","90%","80%","70%","60%","50%","40%","30%","20%"];
+
+pub(crate) const GROUND_DENSITY: usize = 65;
+pub(crate) const FALL_CHANCE: usize = 66;
+
+pub(crate) const CHOICES: [Choice; 67] = [
     choice("season_mode", "Season mode", &["vanilla seasons", "florida overhaul", "random seasons"], 1,
         "Vanilla: as the game. Florida: one after another, any weather, rain rarer in winter. Random: any season."),
     choice("season_length", "Season length", &["1 day", "2 days", "3 days", "5 days", "7 days"], 1,
@@ -223,6 +234,20 @@ pub(crate) const CHOICES: [Choice; 60] = [
         "How well you see the rain, near and far. Low: as the game has it."),
     choice("rain_speed", "Rain speed", &["50%", "60%", "70%", "80%", "90%", "100%", "110%", "120%", "135%", "150%"], 1,
         "How fast the rain falls, near and far. 100%: near you as the game has it."),
+    choice("snow_grip", "Snow grip", TIRES, 0,
+        "Lower values make your car slide more on snow."),
+    choice("icy_water", "Icy water", SWITCH, 0,
+        "Calms waves on snowy days. Water stays liquid."),
+    choice("npc_grip", "Traffic grip", TIRES, 0,
+        "Lower values make nearby NPC cars slide more."),
+    choice("foot_slip", "Slip on foot", &["off","25%","50%","75%","100%"], 0,
+        "Higher values give longer slides on foot."),
+    choice("slip_chance", "Slip chance", &["10%","25%","50%","75%"], 1,
+        "Chance per five seconds of walking or running."),
+    choice("ground_density", "Ground density", &["25%", "50%", "75%", "100%", "125%", "150%", "175%", "200%"], 3,
+        "Visual thickness on the ground. Terrain height stays the same."),
+    choice("fall_chance", "Fall chance", &["off", "10%", "25%", "50%", "75%", "100%"], 2,
+        "Chance of falling when you slip on foot."),
 ];
 
 static VALUES: [AtomicU8; CHOICES.len()] = {
@@ -766,7 +791,7 @@ pub(crate) fn next_season() -> Option<usize> {
 static FILE: OnceLock<PathBuf> = OnceLock::new();
 
 const HEAD: &str = "\
-; Valoria Noel 0.4 - Dynamic Weather & Seasons
+; Valoria Noel 0.4.4 - Dynamic Weather & Seasons
 ; The menu writes this file. Change it here with the game closed.
 ;
 ; menu_key: F1 to F24, A to Z, 0 to 9, Num 0 to Num 9, Home, End, Insert, Delete,
@@ -960,6 +985,28 @@ pub(crate) mod tests {
         // Those of the marks are, and none is of a later version than this one.
         assert!(RELEASES.iter().all(|m| v(m.2).is_some() && v(m.2) <= v(env!("CARGO_PKG_VERSION"))));
         assert!(RELEASES.iter().all(|m| !CHOICES[m.0].key.starts_with("test_")), "gone before the release");
+    }
+
+    #[test]
+    fn winter_options_are_opt_in_and_survive_restart() {
+        let _one = lock(&ONE);
+        start_with(Some("; Valoria Noel 0.4 - Dynamic Weather & Seasons\r\nsnow_on_the_ground = on\r\n"));
+        assert_eq!((value(SNOW_GRIP), value(ICY_WATER)), (0, 0));
+        assert_eq!((value(NPC_GRIP),value(FOOT_SLIP),value(SLIP_CHANCE)),(0,0,1));
+        assert_eq!((value(GROUND_DENSITY),value(FALL_CHANCE)),(3,2));
+        step(GROUND_DENSITY, 4);
+        step(FALL_CHANCE, -2);
+        step(NPC_GRIP, 5);
+        step(FOOT_SLIP, 3);
+        step(SLIP_CHANCE, 1);
+        step(SNOW_GRIP, 2);
+        step(ICY_WATER, 1);
+        let saved = text();
+        start_with(Some(&saved));
+        assert_eq!((value(SNOW_GRIP), value(ICY_WATER)), (2, 1));
+        assert_eq!((value(NPC_GRIP),value(FOOT_SLIP),value(SLIP_CHANCE)),(5,3,2));
+        assert_eq!((value(GROUND_DENSITY),value(FALL_CHANCE)),(7,0));
+        reset();
     }
 
     #[test]
